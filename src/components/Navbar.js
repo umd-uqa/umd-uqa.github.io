@@ -15,6 +15,7 @@ window.Navbar = function Navbar({ currentPage, navigateTo }) {
         { id: 'schedule', label: 'Schedule' },
         { id: 'resources', label: 'Resources' }
     ];
+    if (auth.user) navigation.push({ id: 'study', label: 'Study' });
 
     const isItemActive = (id) => {
         if (currentPage === id) return true;
@@ -74,14 +75,14 @@ window.Navbar = function Navbar({ currentPage, navigateTo }) {
                         onClick={() => handleLinkClick('home')}
                     >
                         <img
-                            src="UQA_White.png"
+                            src="./assets/images/UQA_White.png"
                             alt="UMD UQA Logo"
                             className="h-16 sm:h-20 md:h-24 w-auto object-contain transition-transform hover:scale-105"
                         />
                     </div>
 
-                    {/* DESKTOP NAV LINKS: Optically centered slightly left */}
-                    <div className="hidden lg:flex absolute left-[47%] -translate-x-1/2 top-1/2 -translate-y-1/2 items-center justify-center gap-8 xl:gap-12 z-0">
+                    {/* DESKTOP NAV LINKS */}
+                    <div className="hidden lg:flex flex-1 items-center justify-center gap-5 xl:gap-10 z-0">
                         {navigation.map(item => (
                             <button
                                 key={item.id}
@@ -126,11 +127,7 @@ window.Navbar = function Navbar({ currentPage, navigateTo }) {
                             {auth.user ? (
                                 <>
                                     <div className="w-5 h-5 rounded-full overflow-hidden flex-shrink-0 bg-[#9296c8]/30 flex items-center justify-center text-[10px]">
-                                        {auth.user.photoURL ? (
-                                            <img src={auth.user.photoURL} alt="" className="w-full h-full object-cover" />
-                                        ) : (
-                                            <span>{auth.user.displayName?.charAt(0) || 'U'}</span>
-                                        )}
+                                        <img src="./assets/icons/android-chrome-192x192.png" alt="" className="w-full h-full object-cover" />
                                     </div>
                                     <span className="truncate max-w-[90px]">
                                         {auth.user.displayName?.split(' ')[0] || 'User'}
@@ -163,12 +160,9 @@ window.Navbar = function Navbar({ currentPage, navigateTo }) {
                                 onClick={() => handleLinkClick(auth.isAdmin ? 'admin' : 'auth')}
                                 className="w-8 h-8 rounded-full overflow-hidden border border-[#9296c8]/50 flex items-center justify-center bg-[#9296c8]/20"
                                 title={auth.user.email}
+                                aria-label="Open account"
                             >
-                                {auth.user.photoURL ? (
-                                    <img src={auth.user.photoURL} alt="" className="w-full h-full object-cover" />
-                                ) : (
-                                    <span className="text-xs text-white font-bold">{auth.user.displayName?.charAt(0) || 'U'}</span>
-                                )}
+                                <img src="./assets/icons/android-chrome-192x192.png" alt="" className="w-full h-full object-cover" />
                             </button>
                         )}
 
@@ -245,11 +239,7 @@ window.Navbar = function Navbar({ currentPage, navigateTo }) {
                                 {auth.user ? (
                                     <>
                                         <div className="w-6 h-6 rounded-full overflow-hidden bg-[#9296c8]/30 flex items-center justify-center text-xs">
-                                            {auth.user.photoURL ? (
-                                                <img src={auth.user.photoURL} alt="" className="w-full h-full object-cover" />
-                                            ) : (
-                                                <span>{auth.user.displayName?.charAt(0) || 'U'}</span>
-                                            )}
+                                            <img src="./assets/icons/android-chrome-192x192.png" alt="" className="w-full h-full object-cover" />
                                         </div>
                                         <span>{auth.isAdmin ? "Admin Dashboard" : `Signed in as ${auth.user.displayName || auth.user.email}`}</span>
                                     </>

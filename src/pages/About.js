@@ -130,7 +130,7 @@ window.About = function About({ navigateTo }) {
                 className="inline-block transition-transform hover:scale-105 focus:outline-none"
               >
                 <img
-                  src="nsf-rqs-logo.png"
+                  src="./assets/images/nsf-rqs-logo.png"
                   alt="Institute for Robust Quantum Simulation (RQS) Logo"
                   className="h-14 sm:h-16 md:h-20 w-auto object-contain opacity-90 hover:opacity-100 transition-opacity"
                 />

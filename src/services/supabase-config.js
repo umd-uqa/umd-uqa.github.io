@@ -3,7 +3,7 @@
  * 
  * Instructions to connect your 100% Free Supabase Project:
  * 1. Create a free project at https://supabase.com/ (No credit card required).
- * 2. Run `supabase-schema.sql` in the Supabase SQL Editor.
+ * 2. Run `database/supabase-schema.sql` in the Supabase SQL Editor.
  * 3. Go to Project Settings -> API and copy your Project URL and Anon (public) Key.
  * 4. Paste them into `window.UQA_SUPABASE_CONFIG` below.
  */

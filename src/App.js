@@ -5,7 +5,8 @@ const { useState, useEffect } = React;
  * Handles hash-based navigation and component mounting.
  */
 function UMDUQAWebsite() {
-  const [currentPage, setCurrentPage] = useState('home');
+  const [currentPage, setCurrentPage] = useState(() => window.location.hash.slice(1) || 'home');
+  const auth = window.useUQAAuth();
 
   // Logic to handle hash changes (e.g., #about, #resources, #auth, #admin)
   useEffect(() => {
@@ -31,6 +32,7 @@ function UMDUQAWebsite() {
 
   const isAuthPortalRoute = currentPage === 'auth' || currentPage === 'login';
   const isAdminRoute = currentPage === 'admin';
+  const isStudyRoute = currentPage === 'study';
   const isScheduleRoute = currentPage === 'schedule' || currentPage === 'events' || currentPage === 'calendar';
 
   const ScheduleComponent = window.Schedule || window.Events || window.Calendar;
@@ -52,6 +54,12 @@ function UMDUQAWebsite() {
           {currentPage === 'contact' && window.Contact && <window.Contact navigateTo={navigateTo} />}
           {isAuthPortalRoute && window.AuthPortal && <window.AuthPortal navigateTo={navigateTo} />}
           {isAdminRoute && window.Admin && <window.Admin navigateTo={navigateTo} />}
+          {auth.user && <window.Study key={auth.user.uid || auth.user.email} active={isStudyRoute} />}
+          {isStudyRoute && !auth.user && (
+            auth.isLoading
+              ? <p className="pt-32 text-center text-slate-400" role="status">Checking sign-in…</p>
+              : <window.AuthPortal navigateTo={navigateTo} />
+          )}
 
           {/* Fallback display if a component is still initializing */}
           {(!window[currentPage.charAt(0).toUpperCase() + currentPage.slice(1)] && currentPage !== 'home' && !isAuthPortalRoute && !isAdminRoute && !isScheduleRoute) && (

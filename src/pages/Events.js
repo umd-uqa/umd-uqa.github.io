@@ -82,7 +82,7 @@ window.Events = function Events({ navigateTo }) {
   // Inline Admin CRUD Actions
   const handleSaveInlineEvent = async (eventData, file) => {
     if (!window.uqaSupabase || !window.isSupabaseConfigured()) {
-      alert("Supabase is not configured yet. Set up credentials in supabase-config.js.");
+      alert("Supabase is not configured yet. Set up credentials in src/services/supabase-config.js.");
       return;
     }
     try {

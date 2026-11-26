@@ -59,7 +59,7 @@ window.AuthPortal = function AuthPortal({ navigateTo }) {
                 Google OAuth Client ID Required
               </div>
               <p className="text-slate-300">
-                To enable Google Sign-In, generate a free OAuth Web Client ID in the <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer" className="text-white underline font-semibold">Google Cloud Console</a> and paste it into <span className="font-mono text-white">google-auth-config.js</span>.
+                To enable Google Sign-In, generate a free OAuth Web Client ID in the <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer" className="text-white underline font-semibold">Google Cloud Console</a> and paste it into <span className="font-mono text-white">src/services/google-auth-config.js</span>.
               </p>
             </div>
           )}
@@ -103,20 +103,7 @@ window.AuthPortal = function AuthPortal({ navigateTo }) {
         
         {/* User Avatar */}
         <div className="mx-auto w-24 h-24 rounded-full bg-[#9296c8]/20 border-2 border-[#9296c8]/50 flex items-center justify-center overflow-hidden shadow-inner">
-          {auth.user.photoURL ? (
-            <img
-              src={auth.user.photoURL}
-              alt={auth.user.displayName || "User Avatar"}
-              className="w-full h-full object-cover"
-              onError={(e) => {
-                e.target.style.display = 'none';
-              }}
-            />
-          ) : (
-            <span className="font-bold text-[#a8abdb] text-3xl">
-              {auth.user.displayName?.charAt(0)?.toUpperCase() || auth.user.email?.charAt(0)?.toUpperCase() || 'U'}
-            </span>
-          )}
+          <img src="./assets/icons/android-chrome-192x192.png" alt="" className="w-full h-full object-cover" />
         </div>
 
         {/* User Info */}

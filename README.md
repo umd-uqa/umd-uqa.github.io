@@ -17,22 +17,45 @@ This platform serves as the digital hub for quantum computing and quantum scienc
 
 ## Architecture
 
-- **Frontend**: React 18, Babel Standalone, and Tailwind CSS loaded via CDN (zero-build architecture without Node.js bundlers).
-- **Navigation**: Client-side hash routing (`#home`, `#about`, `#schedule`, `#resources`, `#contact`, `#admin`) with synchronous state transitions.
+- **Frontend**: React 18 and Supabase bundled with esbuild, with Tailwind CSS compiled ahead of time. GitHub Pages serves the static files from the repository root.
+- **Navigation**: Client-side hash routing (`#home`, `#about`, `#schedule`, `#resources`, `#contact`, `#study`, `#admin`) with synchronous state transitions.
 - **Backend & Storage**: Supabase PostgreSQL for structured event and video records, and Supabase Storage for poster images.
 - **Authentication**: Google Identity Services (GIS) for role-based officer access control.
+
+## Project Structure
+
+| Path | Contents |
+| --- | --- |
+| `index.html` | GitHub Pages entry point |
+| `src/main.js` | Browser bundle entry point and script loading order |
+| `src/App.js` | Application shell and router |
+| `src/pages/` | Page components, including the signed-in Study page |
+| `src/components/` | Shared UI components |
+| `src/services/` | Google sign-in and Supabase integration |
+| `assets/` | Images, site icons, and fonts |
+| `assets/build/` | Generated JavaScript and CSS served by GitHub Pages |
+| `database/` | Supabase SQL schema |
 
 ---
 
 ## Running Locally
 
-To run the site locally, start an HTTP server in the project root:
+To preview the checked-in build, start an HTTP server in the project root:
 
 ```bash
 python3 -m http.server 8000
 ```
 
 Open `http://localhost:8000` in your web browser.
+
+After editing source or Tailwind classes, rebuild the public assets with Node.js 22 or later:
+
+```bash
+npm ci
+npm run build
+```
+
+Include the updated files in `assets/build/` with your source changes so GitHub Pages serves the new build.
 
 ---
 
@@ -50,7 +73,7 @@ Open `http://localhost:8000` in your web browser.
    ```
 
 3. **Development Guidelines**:
-   - Maintain the zero-build setup by attaching components directly to `window`.
+   - Register browser components in `src/main.js` and rebuild before committing.
    - Ensure responsive design across desktop and mobile viewports using Tailwind CSS.
 
 4. **Testing**:

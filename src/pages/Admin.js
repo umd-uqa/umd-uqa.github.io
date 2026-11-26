@@ -430,11 +430,7 @@ window.Admin = function Admin({ navigateTo }) {
           {/* Fused Account Profile Details Card */}
           <div className="bg-[#0c0d23] border border-white/10 rounded-2xl p-4 sm:p-5 flex items-center gap-4 shadow-xl">
             <div className="w-12 h-12 rounded-full bg-[#9296c8]/20 border border-[#9296c8]/40 overflow-hidden flex items-center justify-center flex-shrink-0">
-              {auth.user.photoURL ? (
-                <img src={auth.user.photoURL} alt={auth.user.displayName} className="w-full h-full object-cover" />
-              ) : (
-                <span className="font-bold text-[#a8abdb] text-base">{auth.user.email?.charAt(0).toUpperCase()}</span>
-              )}
+              <img src="./assets/icons/android-chrome-192x192.png" alt="" className="w-full h-full object-cover" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 mb-1 flex-wrap">

@@ -1,5 +1,41 @@
 const { useState, useEffect } = window.React || React;
 
+function groupScheduleEvents(events, now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric'
+  }).formatToParts(now);
+  const { year, month, day } = Object.fromEntries(parts.map(({ type, value }) => [type, Number(value)]));
+  const today = Date.UTC(year, month - 1, day);
+  const previousMonthDays = new Date(Date.UTC(year, month - 1, 0)).getUTCDate();
+  const cutoff = Date.UTC(year, month - 2, Math.min(day, previousMonthDays));
+  const monthNames = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  const upcoming = [];
+  const undated = [];
+  const past = [];
+
+  events.forEach(event => {
+    const eventYear = Number(event.year);
+    const monthText = String(event.month ?? '').trim().toLowerCase();
+    const eventMonth = /^\d{1,2}$/.test(monthText) ? Number(monthText) - 1 : monthNames.indexOf(monthText.slice(0, 3));
+    const eventDay = Number(event.day);
+    const date = new Date(Date.UTC(eventYear, eventMonth, eventDay));
+    const timestamp = date.getTime();
+    if (date.getUTCFullYear() !== eventYear || date.getUTCMonth() !== eventMonth || date.getUTCDate() !== eventDay) {
+      undated.push(event);
+    } else if (timestamp >= today) {
+      upcoming.push({ event, timestamp });
+    } else if (timestamp > cutoff) {
+      past.push({ event, timestamp });
+    }
+  });
+
+  return {
+    upcoming: upcoming.sort((a, b) => a.timestamp - b.timestamp).map(({ event }) => event),
+    undated,
+    past: past.sort((a, b) => b.timestamp - a.timestamp).map(({ event }) => event)
+  };
+}
+
 /**
  * UMD UQA UNIFIED SCHEDULE & EVENTS COMPONENT
  * Consolidates Featured Events, Google Calendar Sync, Interactive Embed, and Flyer Gallery.
@@ -140,7 +176,7 @@ window.Schedule = function Schedule({ navigateTo }) {
   // Inline Admin Save Action (Edits in place, uploads posters, saves to Supabase)
   const handleSaveInlineEvent = async (eventData, file) => {
     if (!window.uqaSupabase || !window.isSupabaseConfigured()) {
-      alert("Supabase is not configured yet. Set up credentials in supabase-config.js.");
+      alert("Supabase is not configured yet. Set up credentials in src/services/supabase-config.js.");
       return;
     }
     try {
@@ -218,7 +254,13 @@ window.Schedule = function Schedule({ navigateTo }) {
     }
   };
 
-  const postersList = mergedEvents.filter(e => Boolean(e.poster_url || e.posterUrl));
+  const { upcoming, undated, past } = groupScheduleEvents(mergedEvents);
+  const eventGroups = [
+    { title: 'Upcoming Events', events: upcoming },
+    { title: 'Dates to Be Announced', events: undated },
+    { title: 'Recent Past Events', events: past }
+  ];
+  const postersList = eventGroups.flatMap(group => group.events).filter(e => Boolean(e.poster_url || e.posterUrl));
 
   return (
     <div className="min-h-screen bg-[#0f1128] text-[#f0f0f8] font-sans selection:bg-[#9296c8]/30 animate-fade-in">
@@ -267,14 +309,16 @@ window.Schedule = function Schedule({ navigateTo }) {
           )}
         </div>
 
-        {/* ── SECTION 1: FEATURED & UPCOMING EVENTS ── */}
-        <div className="mb-20">
-          <div className="font-['Nexa_Free'] text-[16px] font-extrabold tracking-[0.22em] uppercase text-[#9296c8] mb-8">
-            Featured & Upcoming Events
-          </div>
+        {/* ── SECTION 1: EVENT LISTINGS ── */}
+        {eventGroups.filter(({ events }, index) => index === 0 || events.length > 0).map(({ title, events }) => (
+        <section key={title} className="mb-16">
+          <h2 className="font-['Nexa_Free'] text-[16px] font-extrabold tracking-[0.22em] uppercase text-[#9296c8] mb-8">
+            {title}
+          </h2>
 
           <div className="space-y-0">
-            {mergedEvents.map((event, index) => {
+            {events.length === 0 && <p className="text-slate-400">{loading ? 'Loading events…' : 'No upcoming events are listed.'}</p>}
+            {events.map((event, index) => {
               const posterImage = event.poster_url || event.posterUrl;
               return (
                 <div key={event.id || index} className="grid grid-cols-1 md:grid-cols-[130px_1fr] gap-6 md:gap-10 pt-6 md:pt-7 pb-3 md:pb-3.5 border-t border-white/10 first:border-t-0 last:border-b last:border-white/10 relative group">
@@ -413,7 +457,8 @@ window.Schedule = function Schedule({ navigateTo }) {
               );
             })}
           </div>
-        </div>
+        </section>
+        ))}
 
         {/* ── SECTION 2: FULL INTERACTIVE GOOGLE CALENDAR ── */}
         <div className="mb-20">
