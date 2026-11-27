@@ -90,6 +90,58 @@ window.GatesPractice = (() => {
     return String(Number(value.toFixed(4))).replace('-', '−');
   }
 
+  function blochVector(state, wires, qubit) {
+    const mask = 1 << (wires - qubit - 1);
+    let x = 0;
+    let y = 0;
+    let z = 0;
+    state.forEach(([a, b], index) => {
+      if (index & mask) return;
+      const [c, d] = state[index | mask];
+      x += 2 * (a * c + b * d);
+      y += 2 * (a * d - b * c);
+      z += a * a + b * b - c * c - d * d;
+    });
+    return [x, y, z];
+  }
+
+  function BlochSphere({ qubit, vector }) {
+    // Orthographic projection with a tilted view of the X and Y axes.
+    function project([x, y, z]) {
+      return [60 + 39 * (0.6 * x + 0.8 * y), 60 + 39 * (0.32 * x - 0.24 * y - Math.sqrt(0.84) * z)];
+    }
+
+    const axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    const point = vector && project(vector);
+    return (
+      <figure className="w-32 shrink-0 text-center sm:justify-self-end">
+        <svg viewBox="0 0 120 120" role="img" aria-label={vector ? `Bloch sphere for q${qubit}: X ${formatNumber(vector[0])}, Y ${formatNumber(vector[1])}, Z ${formatNumber(vector[2])}` : 'Bloch sphere. Select a gate to show a qubit state.'}
+          className="mx-auto h-[112px] w-[112px]">
+          <circle cx="60" cy="60" r="39" fill="#161836" stroke="#9296c8" />
+          <ellipse cx="60" cy="60" rx="39" ry="15.6" fill="none" stroke="#575c86" strokeDasharray="3 3" />
+          {axes.map((axis, index) => {
+            const [x, y] = project(axis);
+            return (
+              <g key={index}>
+                <line x1={120 - x} y1={120 - y} x2={x} y2={y} stroke="#9296c8" strokeOpacity=".55" />
+                <text x={60 + (x - 60) * 1.28} y={60 + (y - 60) * 1.23} fill="#cfd1f0" fontSize="9" textAnchor="middle" dominantBaseline="middle">{'XYZ'[index]}</text>
+              </g>
+            );
+          })}
+          {point && (
+            <g>
+              <line x1="60" y1="60" x2={point[0]} y2={point[1]} stroke="#cfd1f0" strokeWidth="2" />
+              <circle cx={point[0]} cy={point[1]} r="3.5" fill="#cfd1f0" />
+            </g>
+          )}
+        </svg>
+        <figcaption className="text-xs text-slate-300" aria-live="polite">
+          {vector ? `q${qubit} · (${vector.map(value => Number(value.toFixed(2))).join(', ')})` : 'Bloch sphere'}
+        </figcaption>
+      </figure>
+    );
+  }
+
   function formatAmplitude(value) {
     const [real, imaginary] = Array.isArray(value) ? value : [value, 0];
     if (Math.abs(imaginary) < 1e-9) return formatNumber(real);
@@ -166,6 +218,7 @@ window.GatesPractice = (() => {
     const states = selected === null ? [] : simulate(circuit);
     const step = selected === null ? null : circuit.gates[selected];
     const [symbol, selectedTarget, selectedControl] = step || [];
+    const vector = step ? blochVector(states[selected], circuit.initial.length, selectedTarget) : null;
     const matrix = step && gates[symbol].matrix;
     const wireOptions = Array.from(custom.initial, (_, wire) => wire);
 
@@ -196,84 +249,91 @@ window.GatesPractice = (() => {
 
     return (
       <section aria-labelledby="gates-practice-heading" className="min-w-0 rounded-2xl border border-[#3b4166] bg-[#0c0d23] p-5 sm:p-6">
-        <h2 id="gates-practice-heading" className="text-2xl font-semibold">Gates Practice</h2>
-        <div className="my-4 flex flex-wrap gap-2" aria-label="Circuit mode" role="group">
-          {['Practice', 'Algorithms', 'Custom'].map(option => (
-            <button key={option} type="button" aria-pressed={mode === option} className={`${buttonClass} ${mode === option ? selectedClass : ''}`}
-              onClick={() => { setMode(option); setSelected(null); }}>
-              {option}
-            </button>
-          ))}
-        </div>
-
-        {mode === 'Practice' && (
-          <div className="mb-4 flex flex-wrap items-end gap-3">
-            <label className="grid gap-1 text-sm text-slate-300">Difficulty
-              <select value={level} onChange={event => chooseLevel(event.target.value)} className={fieldClass}>
-                {Object.keys(levels).map(option => <option key={option}>{option}</option>)}
-              </select>
-            </label>
-            <button type="button" className={`${buttonClass} ${selectedClass}`} onClick={() => chooseLevel(level)}>New exercise</button>
-          </div>
-        )}
-
-        {mode === 'Algorithms' && (
-          <div className="mb-4">
-            <label className="inline-grid gap-1 text-sm text-slate-300">Algorithm
-              <select value={algorithm} className={fieldClass}
-                onChange={event => { setAlgorithm(event.target.value); setSelected(null); }}>
-                {Object.keys(algorithms).map(option => <option key={option}>{option}</option>)}
-              </select>
-            </label>
-            <p className="mt-3 max-w-3xl text-sm text-slate-300">{circuit.description}</p>
-          </div>
-        )}
-
-        {mode === 'Custom' && (
-          <div className="mb-4 space-y-3">
-            <div className="flex flex-wrap items-end gap-3">
-              <label className="grid gap-1 text-sm">Qubits
-                <select value={custom.initial.length} onChange={event => resizeCustom(Number(event.target.value))} className={fieldClass}>
-                  {[1, 2, 3].map(wires => <option key={wires}>{wires}</option>)}
-                </select>
-              </label>
-              {Array.from(custom.initial, (bit, wire) => (
-                <label key={wire} className="grid gap-1 text-sm">Initial q{wire}
-                  <select value={bit} className={fieldClass} onChange={event => {
-                    const nextBit = event.target.value;
-                    setCustom(previous => ({ ...previous, initial: previous.initial.slice(0, wire) + nextBit + previous.initial.slice(wire + 1) }));
-                  }}>
-                    <option value="0">|0⟩</option><option value="1">|1⟩</option>
-                  </select>
-                </label>
+        <div className="grid items-start gap-x-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <div>
+            <h2 id="gates-practice-heading" className="text-2xl font-semibold">Gates Practice</h2>
+            <div className="my-4 flex flex-wrap gap-2" aria-label="Circuit mode" role="group">
+              {['Practice', 'Algorithms', 'Custom'].map(option => (
+                <button key={option} type="button" aria-pressed={mode === option} className={`${buttonClass} ${mode === option ? selectedClass : ''}`}
+                  onClick={() => { setMode(option); setSelected(null); }}>
+                  {option}
+                </button>
               ))}
             </div>
-            <form onSubmit={addGate} className="flex flex-wrap items-end gap-3">
-              <label className="grid gap-1 text-sm">Gate
-                <select value={gate} onChange={event => setGate(event.target.value)} className={fieldClass}>
-                  {Object.keys(gates).filter(option => custom.initial.length > 1 || !gates[option].base).map(option => <option key={option}>{option}</option>)}
-                </select>
-              </label>
-              <label className="grid gap-1 text-sm">Target
-                <select value={target} onChange={event => {
-                  const wire = Number(event.target.value);
-                  setTarget(wire);
-                  if (wire === control) setControl(target);
-                }} className={fieldClass}>
-                  {wireOptions.map(wire => <option key={wire} value={wire}>q{wire}</option>)}
-                </select>
-              </label>
-              {gates[gate].base && (
-                <label className="grid gap-1 text-sm">Control
-                  <select value={control} onChange={event => setControl(Number(event.target.value))} className={fieldClass}>
-                    {wireOptions.filter(wire => wire !== target).map(wire => <option key={wire} value={wire}>q{wire}</option>)}
+
+            {mode === 'Practice' && (
+              <div className="mb-4 flex flex-wrap items-end gap-3">
+                <label className="grid gap-1 text-sm text-slate-300">Difficulty
+                  <select value={level} onChange={event => chooseLevel(event.target.value)} className={fieldClass}>
+                    {Object.keys(levels).map(option => <option key={option}>{option}</option>)}
                   </select>
                 </label>
-              )}
-              <button type="submit" className={`${buttonClass} ${selectedClass}`}>Add gate</button>
-            </form>
+                <button type="button" className={`${buttonClass} ${selectedClass}`} onClick={() => chooseLevel(level)}>New exercise</button>
+              </div>
+            )}
+
+            {mode === 'Algorithms' && (
+              <div className="mb-4">
+                <label className="inline-grid gap-1 text-sm text-slate-300">Algorithm
+                  <select value={algorithm} className={fieldClass}
+                    onChange={event => { setAlgorithm(event.target.value); setSelected(null); }}>
+                    {Object.keys(algorithms).map(option => <option key={option}>{option}</option>)}
+                  </select>
+                </label>
+                <p className="mt-3 max-w-3xl text-sm text-slate-300">{circuit.description}</p>
+              </div>
+            )}
+
+            {mode === 'Custom' && (
+              <div className="mb-4 space-y-3">
+                <div className="flex flex-wrap items-end gap-3">
+                  <label className="grid gap-1 text-sm">Qubits
+                    <select value={custom.initial.length} onChange={event => resizeCustom(Number(event.target.value))} className={fieldClass}>
+                      {[1, 2, 3].map(wires => <option key={wires}>{wires}</option>)}
+                    </select>
+                  </label>
+                  {Array.from(custom.initial, (bit, wire) => (
+                    <label key={wire} className="grid gap-1 text-sm">Initial q{wire}
+                      <select value={bit} className={fieldClass} onChange={event => {
+                        const nextBit = event.target.value;
+                        setCustom(previous => ({ ...previous, initial: previous.initial.slice(0, wire) + nextBit + previous.initial.slice(wire + 1) }));
+                      }}>
+                        <option value="0">|0⟩</option><option value="1">|1⟩</option>
+                      </select>
+                    </label>
+                  ))}
+                </div>
+                <form onSubmit={addGate} className="flex flex-wrap items-end gap-3">
+                  <label className="grid gap-1 text-sm">Gate
+                    <select value={gate} onChange={event => setGate(event.target.value)} className={fieldClass}>
+                      {Object.keys(gates).filter(option => custom.initial.length > 1 || !gates[option].base).map(option => <option key={option}>{option}</option>)}
+                    </select>
+                  </label>
+                  <label className="grid gap-1 text-sm">Target
+                    <select value={target} onChange={event => {
+                      const wire = Number(event.target.value);
+                      setTarget(wire);
+                      if (wire === control) setControl(target);
+                    }} className={fieldClass}>
+                      {wireOptions.map(wire => <option key={wire} value={wire}>q{wire}</option>)}
+                    </select>
+                  </label>
+                  {gates[gate].base && (
+                    <label className="grid gap-1 text-sm">Control
+                      <select value={control} onChange={event => setControl(Number(event.target.value))} className={fieldClass}>
+                        {wireOptions.filter(wire => wire !== target).map(wire => <option key={wire} value={wire}>q{wire}</option>)}
+                      </select>
+                    </label>
+                  )}
+                  <button type="submit" className={`${buttonClass} ${selectedClass}`}>Add gate</button>
+                </form>
+              </div>
+            )}
           </div>
-        )}
+          <div className="mb-3 justify-self-end sm:col-start-2 sm:row-start-1 sm:mb-0">
+            <BlochSphere qubit={selectedTarget} vector={vector} />
+          </div>
+        </div>
 
         <p className="mb-2 text-sm text-slate-400">{circuit.gates.length ? 'Read left to right. Select a gate to reveal the state after that step.' : 'Add a gate to start your circuit.'}</p>
         <Circuit circuit={circuit} selected={selected} onSelect={setSelected} />

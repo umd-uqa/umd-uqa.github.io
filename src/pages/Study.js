@@ -72,6 +72,8 @@ window.Study = function Study({ active }) {
   const [trackIndex, setTrackIndex] = useState(0);
   const [playSelectedTrack, setPlaySelectedTrack] = useState(false);
   const [videoHidden, setVideoHidden] = useState(true);
+  const [stopMusicWithTimer, setStopMusicWithTimer] = useState(false);
+  const [musicStopped, setMusicStopped] = useState(false);
   const audioRef = useRef(null);
   const temporaryIndex = tracks.length;
   if (temporaryTrack) tracks.push(temporaryTrack);
@@ -98,7 +100,7 @@ window.Study = function Study({ active }) {
       setRemaining(timeLeft);
       if (timeLeft === 0) {
         finished = true;
-        setDeadline(null);
+        stopTimer();
         playStudyChime(audioRef.current);
       } else {
         const label = duration % 60_000 === 0 ? `${duration / 60_000} minute` : formatTime(duration);
@@ -114,11 +116,16 @@ window.Study = function Study({ active }) {
       document.removeEventListener('visibilitychange', updateCountdown);
       document.title = originalTitle;
     };
-  }, [deadline, duration]);
+  }, [deadline, duration, stopMusicWithTimer]);
+
+  function stopTimer() {
+    setDeadline(null);
+    if (deadline !== null && stopMusicWithTimer) setMusicStopped(true);
+  }
 
   function resetTimer(milliseconds) {
     setDuration(milliseconds);
-    setDeadline(null);
+    stopTimer();
     setRemaining(milliseconds);
     setTimeError('');
   }
@@ -139,7 +146,7 @@ window.Study = function Study({ active }) {
   function toggleTimer() {
     if (deadline !== null) {
       setRemaining(Math.max(0, deadline - Date.now()));
-      setDeadline(null);
+      stopTimer();
       return;
     }
 
@@ -167,10 +174,15 @@ window.Study = function Study({ active }) {
     }
 
     setTemporaryTrack(video);
-    setTrackIndex(temporaryIndex);
-    setPlaySelectedTrack(true);
+    selectTrack(temporaryIndex);
     setVideoLink('');
     setLinkError('');
+  }
+
+  function selectTrack(index) {
+    setTrackIndex(index);
+    setPlaySelectedTrack(true);
+    setMusicStopped(false);
   }
 
   if (!active) return null;
@@ -233,6 +245,11 @@ window.Study = function Study({ active }) {
               </button>
               <button type="button" onClick={() => resetTimer(duration)} className={buttonClass()}>Reset</button>
             </div>
+            <button type="button" aria-pressed={stopMusicWithTimer}
+              className={`${buttonClass(stopMusicWithTimer)} mt-3 w-full`}
+              onClick={() => setStopMusicWithTimer(enabled => !enabled)}>
+              Stop music with timer <span aria-hidden="true">· {stopMusicWithTimer ? 'On' : 'Off'}</span>
+            </button>
             <p id="study-timer-status" role="status" className="text-sm text-[#a8abdb] [&:not(:empty)]:mt-2">
               {timeError || (remaining === 0 ? 'Time is up.' : '')}
             </p>
@@ -244,10 +261,7 @@ window.Study = function Study({ active }) {
           <div className="mt-3 flex flex-wrap gap-2">
             {tracks.map(({ title }, index) => (
               <button key={title} type="button" aria-pressed={index === trackIndex} className={buttonClass(index === trackIndex)}
-                onClick={() => {
-                  setTrackIndex(index);
-                  setPlaySelectedTrack(true);
-                }}>
+                onClick={() => selectTrack(index)}>
                 {title}
               </button>
             ))}
@@ -262,13 +276,15 @@ window.Study = function Study({ active }) {
             </a>
           </div>
           <div id="study-video-player" hidden={videoHidden}>
-            <iframe
+            {musicStopped ? (
+              <p className="text-sm text-slate-300">Music stopped. Select a track to play again.</p>
+            ) : <iframe
               className="block aspect-video min-h-[200px] w-full max-w-2xl rounded-lg bg-black"
               src={`https://www.youtube-nocookie.com/embed/${track.id}${playerParams.size ? `?${playerParams}` : ''}`}
               title={`Study music: ${track.title}`}
               allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
               allowFullScreen
-            />
+            />}
           </div>
           <form className="mt-4 border-t border-[#3b4166] pt-4" onSubmit={playVideoLink}>
             <label htmlFor="study-video-link" className="text-sm font-semibold">Play a YouTube link</label>
